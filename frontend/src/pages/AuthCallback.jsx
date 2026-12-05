@@ -36,7 +36,7 @@ export default function AuthCallbackPage() {
         const user = JSON.parse(decodeURIComponent(userStr))
         setAuth(user, token)
         toast.success(`Welcome, ${user.name}! 🎉`)
-        navigate('/overview', { replace: true })
+        navigate(user?.role === 'admin' ? '/admin/overview' : '/projects', { replace: true })
       } catch {
         toast.error('Authentication failed. Please try again.')
         navigate('/login', { replace: true })

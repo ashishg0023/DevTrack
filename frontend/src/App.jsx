@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import Layout from '@/components/Layout'
 import HomePage from '@/pages/Home'
@@ -47,44 +47,58 @@ const AdminPublicRoute = ({ children }) => {
   return children
 }
 
+const RootRoute = () => {
+  const { token, user } = useAuthStore()
+  const location = useLocation()
+
+  if (location.pathname === '/') {
+    if (!token) return <HomePage />
+    return <Navigate to={getHomeByRole(user)} replace />
+  }
+
+  return <Outlet />
+}
+
 export default function App() {
   return (
     <Routes>
-      {/* Public landing page */}
-      <Route path="/" element={<PublicRoute><HomePage /></PublicRoute>} />
-      <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
-      <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
-      <Route path="/admin/login" element={<AdminPublicRoute><AdminLoginPage /></AdminPublicRoute>} />
+      <Route path="/" element={<RootRoute />}>
+        {/* Public landing page */}
+        <Route index element={<HomePage />} />
+        <Route path="login" element={<PublicRoute><LoginPage /></PublicRoute>} />
+        <Route path="register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
+        <Route path="admin/login" element={<AdminPublicRoute><AdminLoginPage /></AdminPublicRoute>} />
 
-      {/* Password reset — public, no auth needed */}
-      <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+        {/* Password reset — public, no auth needed */}
+        <Route path="reset-password/:token" element={<ResetPasswordPage />} />
 
-      {/* Email verification — public */}
-      <Route path="/verify-email" element={<VerifyEmailPage />} />
+        {/* Email verification — public */}
+        <Route path="verify-email" element={<VerifyEmailPage />} />
 
-      {/* OAuth callback — handles token from backend redirect */}
-      <Route path="/auth/callback" element={<AuthCallbackPage />} />
+        {/* OAuth callback — handles token from backend redirect */}
+        <Route path="auth/callback" element={<AuthCallbackPage />} />
 
-      {/* User application (non-admin roles only) */}
-      <Route path="/" element={<UserRoute><Layout /></UserRoute>}>
-        <Route path="ai-planner" element={<AIPlannerPage />} />
-        <Route path="workspace" element={<WorkspacePage />} />
-        <Route path="projects" element={<ProjectsPage />} />
-        <Route path="projects/:id" element={<ProjectWorkspacePage />} />
-        <Route path="projects/:id/backlog-editor" element={<BacklogEditorPage />} />
-        <Route path="insights" element={<InsightsPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="dashboard" element={<Navigate to="/projects" replace />} />
-        <Route index element={<Navigate to="/projects" replace />} />
+        {/* User application (non-admin roles only) */}
+        <Route path="" element={<UserRoute><Layout /></UserRoute>}>
+          <Route path="ai-planner" element={<AIPlannerPage />} />
+          <Route path="workspace" element={<WorkspacePage />} />
+          <Route path="projects" element={<ProjectsPage />} />
+          <Route path="projects/:id" element={<ProjectWorkspacePage />} />
+          <Route path="projects/:id/backlog-editor" element={<BacklogEditorPage />} />
+          <Route path="insights" element={<InsightsPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="dashboard" element={<Navigate to="/projects" replace />} />
+          <Route index element={<Navigate to="/projects" replace />} />
+        </Route>
+
+        <Route path="admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+          <Route index element={<Navigate to="/admin/overview" replace />} />
+          <Route path="overview" element={<AdminOverviewPage />} />
+          <Route path="ai-config" element={<AdminAIConfigPage />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
-
-      <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
-        <Route index element={<Navigate to="/admin/overview" replace />} />
-        <Route path="overview" element={<AdminOverviewPage />} />
-        <Route path="ai-config" element={<AdminAIConfigPage />} />
-      </Route>
-
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

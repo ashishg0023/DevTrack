@@ -2,6 +2,26 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
+const PLACEHOLDER_SECRETS = new Set(['', 'your_jwt_secret_here', 'secret', 'changeme']);
+
+// Resolve the JWT secret once. A placeholder/missing secret would make every
+// issued token invalid on the next request, so fall back to a stable local value.
+let cachedJwtSecret = null;
+const getJwtSecret = () => {
+  if (cachedJwtSecret) return cachedJwtSecret;
+  const configured = (process.env.JWT_SECRET || '').trim();
+  if (!PLACEHOLDER_SECRETS.has(configured.toLowerCase()) && configured.length >= 16) {
+    cachedJwtSecret = configured;
+    return cachedJwtSecret;
+  }
+  cachedJwtSecret = require('crypto').createHash('sha256')
+    .update(`devtrack-local-${process.env.MONGO_URI || 'default'}`)
+    .digest('hex');
+  // eslint-disable-next-line no-console
+  console.warn('[auth] JWT_SECRET is missing or a placeholder. Using a derived local secret — set a strong JWT_SECRET in .env for production.');
+  return cachedJwtSecret;
+};
+
 const UserSchema = new mongoose.Schema(
   {
     name: {
@@ -88,9 +108,10 @@ UserSchema.methods.matchPassword = async function (enteredPassword) {
 
 // Generate JWT
 UserSchema.methods.getSignedJwtToken = function () {
-  return jwt.sign({ id: this._id, role: this.role }, process.env.JWT_SECRET, {
+  return jwt.sign({ id: this._id, role: this.role }, getJwtSecret(), {
     expiresIn: process.env.JWT_EXPIRE || '7d',
   });
 };
 
 module.exports = mongoose.model('User', UserSchema);
+module.exports.getJwtSecret = getJwtSecret;

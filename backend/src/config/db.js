@@ -15,6 +15,23 @@ const connectWithUri = async (uri) => mongoose.connect(uri, {
   serverSelectionTimeoutMS: 10000,
 });
 
+// If the URI has no database name (e.g. "...mongodb.net:27017/?ssl=true"),
+// Mongoose silently connects to the "test" database. Force a stable default.
+const ensureDatabaseName = (uri) => {
+  const defaultDb = process.env.MONGO_DB_NAME || 'devtrack';
+  try {
+    const parsed = new URL(uri);
+    const pathname = (parsed.pathname || '').replace(/^\//, '');
+    if (!pathname) {
+      parsed.pathname = `/${defaultDb}`;
+      return parsed.toString();
+    }
+    return uri;
+  } catch (_) {
+    return uri;
+  }
+};
+
 const connectDB = async () => {
   const mongoUri = process.env.MONGO_URI;
   if (!mongoUri) {
@@ -23,17 +40,22 @@ const connectDB = async () => {
     return;
   }
 
+  const resolvedUri = ensureDatabaseName(mongoUri);
+  if (resolvedUri !== mongoUri) {
+    logger.warn('⚠️ MONGO_URI has no database name. Using default database "devtrack".');
+  }
+
   try {
-    const conn = await connectWithUri(mongoUri);
-    logger.info(`✅ MongoDB Connected: ${conn.connection.host}`);
+    const conn = await connectWithUri(resolvedUri);
+    logger.info(`✅ MongoDB Connected: ${conn.connection.host}/${conn.connection.name}`);
   } catch (error) {
     if (mongoUri.startsWith('mongodb+srv://') && isSrvLookupError(error)) {
       const fallbackUri = getDirectFallbackUri();
       if (fallbackUri) {
         try {
           logger.warn('⚠️ SRV DNS lookup failed. Trying MONGO_URI_DIRECT fallback...');
-          const conn = await connectWithUri(fallbackUri);
-          logger.info(`✅ MongoDB Connected via direct URI fallback: ${conn.connection.host}`);
+          const conn = await connectWithUri(ensureDatabaseName(fallbackUri));
+          logger.info(`✅ MongoDB Connected via direct URI fallback: ${conn.connection.host}/${conn.connection.name}`);
           return;
         } catch (fallbackError) {
           logger.error(`❌ MongoDB fallback connection failed: ${fallbackError.message}`);

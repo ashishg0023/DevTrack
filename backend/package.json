@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "db": "node scripts/start-local-mongo.js",
     "dev": "node scripts/kill-port.js 5000 && nodemon server.js",
+    "dev:local": "node scripts/start-local-mongo.js && node scripts/kill-port.js 5000 && nodemon server.js",
     "dev:clean": "node scripts/kill-port.js 5000 && nodemon server.js",
     "seed:dynamic": "node scripts/seed-dynamic-data.js",
     "test": "jest --passWithNoTests"

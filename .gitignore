@@ -1,35 +1,23 @@
-# Python venv
-.venv/
-venv/
-__pycache__/
-*.pyc
-*.pyo
-
-# Node
-node_modules/
-
-# Environment files (API keys - NEVER commit these)
+# Environment variables and secrets
 .env
+.env.*
+*.env.bak
+!.env.example
 
-# Build output
+# Local MongoDB data
+.data/
+**/WiredTiger*
+
+# Dependencies
+node_modules/
+venv/
+.venv/
+__pycache__/
+
+# Build files
+.next/
 dist/
 build/
 
-# ChromaDB local store
-ai-service/chroma_store/
-
-# Uploads
-backend/uploads/*
-!backend/uploads/.gitkeep
-
-# OS
-.DS_Store
-Thumbs.db
-
-# IDE
-.vscode/settings.json
-.idea/
-
 # Logs
 *.log
-npm-debug.log*

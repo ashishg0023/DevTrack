@@ -63,10 +63,10 @@ export default function VerifyEmailPage() {
       if (data.success && data.token) {
         setAuth(data.user, data.token)
         toast.success('Email verified! Welcome to DevTrack 🎉')
-        navigate('/overview')
+        navigate(data.user?.role === 'admin' ? '/admin/overview' : '/projects', { replace: true })
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Invalid code. Please try again.')
+      if (!err.__handledByApi) toast.error(err.response?.data?.message || 'Invalid code. Please try again.')
       setOtp(['', '', '', '', '', ''])
       inputRefs.current[0]?.focus()
     } finally {

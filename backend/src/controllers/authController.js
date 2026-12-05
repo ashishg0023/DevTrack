@@ -123,6 +123,13 @@ const register = async (req, res) => {
       logger.warn(`Register continuing in development with devOTP for ${maskEmail(email)}`);
       return res.status(200).json({ success: true, requiresVerification: true, email, devOTP: otp, message: 'Email could not be sent. Use devOTP to verify.' });
     }
+    // Production: account exists but the email failed — tell the user to resend
+    return res.status(200).json({
+      success: true,
+      requiresVerification: true,
+      email,
+      message: 'Account created, but the verification email could not be sent. Use "Resend code" to try again.',
+    });
   }
 
   return res.status(200).json({ success: true, requiresVerification: true, email, message: 'Account created! Check your email for the 6-digit verification code.' });
@@ -199,13 +206,21 @@ const login = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Please provide email and password' });
   }
 
-  const user = await User.findOne({ email }).select('+password');
+  const normalizedEmail = String(email).toLowerCase().trim();
+  const user = await User.findOne({ email: normalizedEmail }).select('+password');
   if (!user) {
+    logger.warn(`Login failed (no account): ${maskEmail(normalizedEmail)}`);
     return res.status(401).json({ success: false, message: 'Invalid credentials' });
+  }
+
+  if (user.isActive === false) {
+    logger.warn(`Login blocked (deactivated): ${maskEmail(normalizedEmail)}`);
+    return res.status(403).json({ success: false, message: 'Account has been deactivated. Contact your administrator.' });
   }
 
   const isMatch = await user.matchPassword(password);
   if (!isMatch) {
+    logger.warn(`Login failed (bad password): ${maskEmail(normalizedEmail)}`);
     return res.status(401).json({ success: false, message: 'Invalid credentials' });
   }
 

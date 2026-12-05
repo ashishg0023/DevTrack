@@ -149,12 +149,14 @@ export default function RegisterPage() {
       if (data.user && data.token) {
         setAuth(data.user, data.token)
         toast.success(`Welcome to DevTrack, ${data.user.name}!`)
-        navigate('/overview')
+        navigate(data.user?.role === 'admin' ? '/admin/overview' : '/projects', { replace: true })
         return
       }
 
       throw new Error('Unexpected register response from server')
-    } catch (err) { toast.error(err.response?.data?.message || 'Registration failed') }
+    } catch (err) {
+      if (!err.__handledByApi) toast.error(err.response?.data?.message || 'Registration failed')
+    }
     finally { setLoading(false) }
   }
 

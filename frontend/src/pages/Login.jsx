@@ -136,8 +136,11 @@ export default function LoginPage() {
       const { data } = await api.post('/auth/login', form)
       setAuth(data.user, data.token)
       toast.success(`Welcome back, ${data.user.name}!`)
-      navigate('/overview')
-    } catch (err) { toast.error(err.response?.data?.message || 'Invalid email or password') }
+      navigate(data.user?.role === 'admin' ? '/admin/overview' : '/projects', { replace: true })
+    } catch (err) {
+      // api.js interceptor already surfaces the error toast; avoid duplicates
+      if (!err.__handledByApi) toast.error(err.response?.data?.message || 'Invalid email or password')
+    }
     finally { setLoading(false) }
   }
 

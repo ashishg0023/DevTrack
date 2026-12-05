@@ -69,7 +69,11 @@ app.set('io', io);
 // Rate limiting configuration (configurable via environment variables)
 const RATE_LIMIT_WINDOW_MS = parseInt(process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000, 10);
 const RATE_LIMIT_MAX_REQUESTS = parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || 500, 10);
-const AUTH_RATE_LIMIT_MAX = parseInt(process.env.AUTH_RATE_LIMIT_MAX || 10, 10);
+// In development allow plenty of auth attempts so local testing is not blocked.
+const AUTH_RATE_LIMIT_MAX = parseInt(
+  process.env.AUTH_RATE_LIMIT_MAX || (process.env.NODE_ENV === 'development' ? 100 : 10),
+  10
+);
 
 logger.info(
   `Rate limiting: ${RATE_LIMIT_MAX_REQUESTS} requests per ${RATE_LIMIT_WINDOW_MS / 1000}s, ` +
@@ -96,7 +100,12 @@ const authLimiter = rateLimit({
   message: `Too many login attempts. Please try again after ${RATE_LIMIT_WINDOW_MS / 1000}s.`,
   standardHeaders: true,
   legacyHeaders: false,
-  skipSuccessfulRequests: false, // Count all requests, not just failed ones
+  skipSuccessfulRequests: true, // Only failed attempts count toward the limit
+  skip: (req) => {
+    // Never rate-limit session checks or OAuth redirects — they are not brute-force vectors
+    const p = req.path || '';
+    return p === '/me' || p.startsWith('/github') || p.startsWith('/google');
+  },
 });
 
 // Security middleware
