@@ -14,6 +14,7 @@ const BacklogHistory = require('../models/BacklogHistory');
 const aiService = require('../services/aiService');
 const DocumentService = require('../services/documentService');
 const { buildProjectStateSnapshot } = require('../services/projectStateManager');
+const { recalculateProjectProgress } = require('../services/projectProgressService');
 const SocketService = require('../services/socketService');
 const { sendEmail, storyCreatedEmail, storyAssignedEmail } = require('../services/email');
 const logger = require('../config/logger');
@@ -1185,31 +1186,7 @@ const deleteStory = async (req, res) => {
 };
 
 // Helper: update project story counts
-const updateProjectCounts = async (projectId) => {
-  const total = await Story.countDocuments({ project: projectId, type: { $in: ['story', 'task'] } });
-  const completed = await Story.countDocuments({ project: projectId, status: 'done' });
-  const inProgress = await Story.countDocuments({ project: projectId, status: 'in_progress' });
-  const completionPercentage = total > 0 ? Math.round((completed / total) * 100) : 0;
-
-  await Project.findByIdAndUpdate(projectId, {
-    totalStories: total,
-    completedStories: completed,
-    inProgressStories: inProgress,
-    completionPercentage,
-  });
-
-  // Update epics
-  const epics = await Epic.find({ project: projectId });
-  for (const epic of epics) {
-    const epicTotal = await Story.countDocuments({ epic: epic._id });
-    const epicDone = await Story.countDocuments({ epic: epic._id, status: 'done' });
-    await Epic.findByIdAndUpdate(epic._id, {
-      totalStories: epicTotal,
-      completedStories: epicDone,
-      completionPercentage: epicTotal > 0 ? Math.round((epicDone / epicTotal) * 100) : 0,
-    });
-  }
-};
+const updateProjectCounts = async (projectId) => recalculateProjectProgress(projectId);
 
 // @desc    Bulk assign stories to user
 // @route   POST /api/stories/bulk-assign

@@ -7,6 +7,7 @@ const AuditLog = require('../models/AuditLog');
 const logger = require('../config/logger');
 const { getActiveAIConfigPayload } = require('../services/aiConfigService');
 const { resolveAiServiceBaseUrl } = require('../utils/aiServiceUrl');
+const { recalculateProjectProgress } = require('../services/projectProgressService');
 
 const normalizeJiraDomain = (domain = '') => {
   const raw = domain.toString().trim().replace(/^"|"$/g, '');
@@ -1333,7 +1334,13 @@ const syncFromJira = async (req, res) => {
     ipAddress: req.ip,
   });
 
-  res.status(200).json({ success: true, data: { syncedEpics, syncedStories, totalIssues: issues.length } });
+  // Pulling Jira statuses should immediately refresh project completion.
+  const progress = await recalculateProjectProgress(project._id);
+
+  res.status(200).json({
+    success: true,
+    data: { syncedEpics, syncedStories, totalIssues: issues.length, progress },
+  });
 };
 
 module.exports = {

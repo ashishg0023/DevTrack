@@ -1,7 +1,18 @@
 import os
 import logging
+from pathlib import Path
 from dotenv import load_dotenv
-load_dotenv()
+
+# Always load ai-service/.env regardless of the directory the process is started from
+# (npm run dev:ai launches "python ai-service/main.py" from the repo root).
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
+# Resolve the Chroma store relative to ai-service/ so running from the repo root
+# (npm run dev:all -> python ai-service/main.py) uses the same vector database.
+_chroma_dir = os.getenv("CHROMA_PERSIST_DIR", "./chroma_store")
+if not os.path.isabs(_chroma_dir):
+    os.environ["CHROMA_PERSIST_DIR"] = str((BASE_DIR / _chroma_dir).resolve())
 
 # Force-disable Chroma telemetry before any Chroma client import/initialization.
 os.environ.setdefault("ANONYMIZED_TELEMETRY", "FALSE")
@@ -58,7 +69,7 @@ async def health():
     """Basic health check with Chroma and embedding model verification."""
     health_status = {
         "status": "healthy",
-        "llm_model": os.getenv("LLM_MODEL", "deepseek-v4-flash"),
+        "llm_model": os.getenv("LLM_MODEL", "deepseek-flash"),
         "embedding_model": os.getenv("EMBEDDING_MODEL", "local-onnx"),
         "chroma_dir": os.getenv("CHROMA_PERSIST_DIR", "./chroma_store"),
     }

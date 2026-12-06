@@ -11,7 +11,7 @@ const AIConfigSchema = new mongoose.Schema(
     provider: {
       type: String,
       enum: ['openrouter', 'deepseek_local', 'deepseek_api', 'manual_bridge'],
-      default: 'openrouter',
+      default: 'deepseek_api',
     },
     openrouterKeyName: {
       type: String,
@@ -27,7 +27,7 @@ const AIConfigSchema = new mongoose.Schema(
     },
     deepseekModel: {
       type: String,
-      default: 'deepseek-chat',
+      default: 'deepseek-flash',
     },
     deepseekThinking: {
       type: Boolean,

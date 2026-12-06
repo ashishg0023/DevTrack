@@ -341,6 +341,8 @@ export default function WorkspacePage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['workspace-stories', selectedProjectId] })
       qc.invalidateQueries({ queryKey: ['workspace-epics', selectedProjectId] })
+      qc.invalidateQueries({ queryKey: ['workspace-project', selectedProjectId] })
+      qc.invalidateQueries({ queryKey: ['workspace-dashboard', selectedProjectId] })
       toast.success('Pulled latest backlog from Jira')
     },
   })
@@ -518,6 +520,48 @@ export default function WorkspacePage() {
       assigneeDistribution,
     }
   }, [jiraIssues])
+
+  const projectCompletion = useMemo(() => {
+    const workItems = stories.filter((s) => ['story', 'task', 'bug'].includes(s.type || 'story'))
+    const localDone = workItems.filter((s) => s.status === 'done').length
+
+    const isDoneJiraStatus = (statusName) => {
+      const value = String(statusName || '').toLowerCase()
+      return value.includes('done') || value.includes('closed') || value.includes('resolved')
+    }
+
+    // Jira is the live source of truth when the project is Jira-connected.
+    // Epics and sub-tasks are excluded so completion matches story/task progress.
+    const jiraWorkIssues = jiraIssues.filter((issue) => {
+      const type = String(issue.fields?.issuetype?.name || '').toLowerCase()
+      return type !== 'epic' && type !== 'sub-task' && type !== 'subtask'
+    })
+    if (jiraWorkIssues.length > 0) {
+      const jiraDone = jiraWorkIssues.filter((issue) => isDoneJiraStatus(issue.fields?.status?.name)).length
+      return {
+        pct: Math.round((jiraDone / jiraWorkIssues.length) * 100),
+        done: jiraDone,
+        total: jiraWorkIssues.length,
+        source: 'Jira',
+      }
+    }
+
+    if (workItems.length > 0) {
+      return {
+        pct: Math.round((localDone / workItems.length) * 100),
+        done: localDone,
+        total: workItems.length,
+        source: 'DevTrack',
+      }
+    }
+
+    return {
+      pct: Number(project?.completionPercentage || 0),
+      done: Number(project?.completedStories || 0),
+      total: Number(project?.totalStories || 0),
+      source: 'Project',
+    }
+  }, [stories, jiraIssues, project?.completionPercentage, project?.completedStories, project?.totalStories])
 
   const jiraActiveSprint = jiraSprintData?.activeSprint || null
   const jiraActiveSprintIssues = jiraSprintData?.activeIssues || []
@@ -1301,7 +1345,12 @@ export default function WorkspacePage() {
             <h3 className="text-base font-semibold mb-2">Velocity / Burndown Summary</h3>
             {selectedProjectId ? (
               <ul className="space-y-2 text-sm text-slate-300">
-                <li className="flex items-center justify-between"><span>Project Completion</span><span>{project?.completionPercentage ?? 0}%</span></li>
+                <li className="flex items-center justify-between">
+                  <span>Project Completion</span>
+                  <span title={`${projectCompletion.done}/${projectCompletion.total} completed (${projectCompletion.source})`}>
+                    {projectCompletion.pct}%
+                  </span>
+                </li>
                 <li className="flex items-center justify-between"><span>Active Sprint Velocity Planned</span><span>{dashboard?.activeSprint?.velocityPlanned ?? 0}</span></li>
                 <li className="flex items-center justify-between"><span>Active Sprint Velocity Actual</span><span>{dashboard?.activeSprint?.velocityActual ?? 0}</span></li>
                 <li className="flex items-center justify-between"><span>Burndown Points</span><span>{dashboard?.burndownData?.length ?? 0}</span></li>

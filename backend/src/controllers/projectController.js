@@ -72,13 +72,14 @@ const getProjects = async (req, res) => {
       };
     }
 
-    // Fallback: count from Story model
+    // Fallback: count from Story model (exclude subtasks so progress is not diluted)
     try {
       const Story = require('../models/Story');
+      const workItemFilter = { project: project._id, type: { $in: ['story', 'task', 'bug'] } };
       const [total, completed, inProgress] = await Promise.all([
-        Story.countDocuments({ project: project._id }),
-        Story.countDocuments({ project: project._id, status: 'done' }),
-        Story.countDocuments({ project: project._id, status: 'in_progress' }),
+        Story.countDocuments(workItemFilter),
+        Story.countDocuments({ ...workItemFilter, status: 'done' }),
+        Story.countDocuments({ ...workItemFilter, status: 'in_progress' }),
       ]);
       const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
       return {
@@ -135,10 +136,11 @@ const getProject = async (req, res) => {
   } else {
     try {
       const Story = require('../models/Story');
+      const workItemFilter = { project: project._id, type: { $in: ['story', 'task', 'bug'] } };
       const [total, completed, inProgress] = await Promise.all([
-        Story.countDocuments({ project: project._id }),
-        Story.countDocuments({ project: project._id, status: 'done' }),
-        Story.countDocuments({ project: project._id, status: 'in_progress' }),
+        Story.countDocuments(workItemFilter),
+        Story.countDocuments({ ...workItemFilter, status: 'done' }),
+        Story.countDocuments({ ...workItemFilter, status: 'in_progress' }),
       ]);
       projectObj.totalStories = total || project.totalStories || 0;
       projectObj.completedStories = completed || project.completedStories || 0;

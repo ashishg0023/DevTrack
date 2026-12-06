@@ -64,8 +64,9 @@ cd ai-service
 # Install dependencies
 pip install -r requirements.txt
 
-# Add your OpenAI API key to ai-service/.env
-# OPENAI_API_KEY=sk-...
+# Add your DeepSeek API key to ai-service/.env
+# DEEPSEEK_API_KEY=sk-...
+# DEEPSEEK_MODEL=deepseek-flash   # DeepSeek-V4.1-Flash
 
 # Start
 python main.py       # starts on http://localhost:8000
@@ -96,8 +97,9 @@ npm run dev          # starts on http://localhost:5173
 
 | Variable | Value |
 |----------|-------|
-| `OPENAI_API_KEY` | Your OpenAI API key |
-| `MONGO_URI` | Same MongoDB Atlas connection string |
+| `DEEPSEEK_API_KEY` | DeepSeek official API key (default provider) |
+| `DEEPSEEK_MODEL` | `deepseek-flash` (DeepSeek-V4.1-Flash) |
+| `MONGO_URI` | Same MongoDB connection string |
 | `CHROMA_PERSIST_DIR` | `./chroma_store` |
 
 ---
@@ -170,5 +172,5 @@ Register a new account at `/register`. First registered user gets **Admin** role
 ## Notes
 
 - The AI service is optional — if unavailable, story generation returns realistic mock data automatically
-- OpenAI API key is required only if you want real AI story generation
+- DeepSeek is the default AI provider (`deepseek-flash` / DeepSeek-V4.1-Flash); configure `DEEPSEEK_API_KEY` in `ai-service/.env`
 - All secrets should be rotated before production deployment

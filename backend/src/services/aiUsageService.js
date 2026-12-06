@@ -1,7 +1,7 @@
 const AIUsageLog = require('../models/AIUsageLog');
 
 const DEEPSEEK_PRICING = {
-  'deepseek-v4-flash': {
+  'deepseek-flash': {
     cacheHitPerMillion: 0.0028,
     cacheMissPerMillion: 0.14,
     outputPerMillion: 0.28,
@@ -15,7 +15,9 @@ const DEEPSEEK_PRICING = {
 
 const normalizeModel = (model = '') => {
   const value = String(model || '').trim();
-  if (value === 'deepseek-chat' || value === 'deepseek-reasoner') return 'deepseek-v4-flash';
+  if (value === 'deepseek-chat' || value === 'deepseek-reasoner' || value === 'deepseek-v4-flash') {
+    return 'deepseek-flash';
+  }
   return value;
 };
 

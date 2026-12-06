@@ -11,10 +11,8 @@ const PROVIDER_LABELS = {
 }
 
 const DEEPSEEK_OFFICIAL_MODELS = [
-  { value: 'deepseek-v4-flash', label: 'deepseek-v4-flash' },
-  { value: 'deepseek-v4-pro', label: 'deepseek-v4-pro' },
-  { value: 'deepseek-chat', label: 'deepseek-chat (deprecated 2026-07-24)' },
-  { value: 'deepseek-reasoner', label: 'deepseek-reasoner (deprecated 2026-07-24)' },
+  { value: 'deepseek-flash', label: 'deepseek-flash (DeepSeek-V4.1-Flash)' },
+  { value: 'deepseek-v4-pro', label: 'deepseek-v4-pro (DeepSeek-V4-Pro)' },
 ]
 
 const normalizeDeepseekModels = (models) => (models || DEEPSEEK_OFFICIAL_MODELS).map((model) => (

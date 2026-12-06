@@ -11,14 +11,13 @@ const aiService = require('../services/aiService');
 const { calculateCostUsd, normalizeModel } = require('../services/aiUsageService');
 
 const SUPPORTED_AI_PROVIDERS = ['openrouter', 'deepseek_local', 'deepseek_api', 'manual_bridge'];
-const DEEPSEEK_OFFICIAL_MODELS = ['deepseek-v4-flash', 'deepseek-v4-pro', 'deepseek-chat', 'deepseek-reasoner'];
+// Model IDs exposed by the DeepSeek official API (GET https://api.deepseek.com/models).
+const DEEPSEEK_OFFICIAL_MODELS = ['deepseek-flash', 'deepseek-v4-pro'];
 const DEFAULT_MAX_TOKENS = 4096;
 const DEEPSEEK_OFFICIAL_MIN_MAX_TOKENS = 120000;
 
-const getDefaultDeepseekModel = (provider) => (
-  provider === 'deepseek_api'
-    ? (process.env.DEEPSEEK_MODEL || 'deepseek-v4-flash')
-    : (process.env.DEEPSEEK_MODEL || 'deepseek-chat')
+const getDefaultDeepseekModel = () => (
+  process.env.DEEPSEEK_MODEL || 'deepseek-flash'
 );
 
 const getOpenrouterKeyNames = () => Object.keys(process.env)
@@ -40,7 +39,7 @@ const getDefaultAIConfigName = (provider, index = 0) => {
 const normalizeAIConfig = (cfg, userId, index = 0) => {
   let changed = false;
   if (!SUPPORTED_AI_PROVIDERS.includes(cfg.provider)) {
-    cfg.provider = 'openrouter';
+    cfg.provider = 'deepseek_api';
     changed = true;
   }
   if (!cfg.name || !cfg.name.trim()) {
@@ -93,16 +92,16 @@ const ensureAIConfigs = async (userId = null) => {
 
   if (configs.length === 0) {
     const created = await AIConfig.create({
-      name: getDefaultAIConfigName('openrouter', 0),
-      provider: 'openrouter',
+      name: getDefaultAIConfigName('deepseek_api', 0),
+      provider: 'deepseek_api',
       openrouterKeyName: 'OPENROUTER_API_KEY',
       openrouterModel: process.env.LLM_MODEL || 'google/gemma-3-27b-it:free',
       deepseekUrl: process.env.DEEPSEEK_LOCAL_URL || '',
-      deepseekModel: getDefaultDeepseekModel('openrouter'),
+      deepseekModel: getDefaultDeepseekModel('deepseek_api'),
       deepseekThinking: true,
       deepseekReasoningEffort: 'high',
       deepseekBudgetUsd: 0,
-      maxTokens: DEFAULT_MAX_TOKENS,
+      maxTokens: DEEPSEEK_OFFICIAL_MIN_MAX_TOKENS,
       isActive: true,
       updatedBy: userId || undefined,
     });
@@ -333,7 +332,7 @@ const createAIConfig = async (req, res) => {
   }
 
   payload.updatedBy = req.user.id;
-  payload.provider = payload.provider || 'openrouter';
+  payload.provider = payload.provider || 'deepseek_api';
   payload.openrouterKeyName = payload.openrouterKeyName || 'OPENROUTER_API_KEY';
   payload.openrouterModel = payload.openrouterModel || process.env.LLM_MODEL || 'google/gemma-3-27b-it:free';
   payload.deepseekModel = payload.deepseekModel || getDefaultDeepseekModel(payload.provider);

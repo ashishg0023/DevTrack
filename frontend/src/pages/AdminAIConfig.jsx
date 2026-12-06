@@ -11,10 +11,8 @@ const PROVIDER_LABELS = {
 }
 
 const DEEPSEEK_OFFICIAL_MODELS = [
-  { value: 'deepseek-v4-flash', label: 'deepseek-v4-flash' },
-  { value: 'deepseek-v4-pro', label: 'deepseek-v4-pro' },
-  { value: 'deepseek-chat', label: 'deepseek-chat (deprecated 2026-07-24)' },
-  { value: 'deepseek-reasoner', label: 'deepseek-reasoner (deprecated 2026-07-24)' },
+  { value: 'deepseek-flash', label: 'deepseek-flash (DeepSeek-V4.1-Flash)' },
+  { value: 'deepseek-v4-pro', label: 'deepseek-v4-pro (DeepSeek-V4-Pro)' },
 ]
 
 const normalizeDeepseekModels = (models) => (models || DEEPSEEK_OFFICIAL_MODELS).map((model) => (
@@ -26,28 +24,28 @@ const MAX_TOKENS_LIMIT = 200000
 
 const defaultForm = {
   name: '',
-  provider: 'openrouter',
+  provider: 'deepseek_api',
   openrouterKeyName: 'OPENROUTER_API_KEY',
   openrouterModel: '',
   deepseekUrl: '',
-  deepseekModel: 'deepseek-v4-flash',
+  deepseekModel: 'deepseek-flash',
   deepseekThinking: true,
   deepseekReasoningEffort: 'high',
   temperature: 0.2,
-  maxTokens: 4096,
+  maxTokens: DEEPSEEK_OFFICIAL_DEFAULT_MAX_TOKENS,
 }
 
 const toForm = (cfg) => ({
   name: cfg.name || '',
-  provider: cfg.provider || 'openrouter',
+  provider: cfg.provider || 'deepseek_api',
   openrouterKeyName: cfg.openrouterKeyName || 'OPENROUTER_API_KEY',
   openrouterModel: cfg.openrouterModel || '',
   deepseekUrl: cfg.deepseekUrl || '',
-  deepseekModel: cfg.deepseekModel || 'deepseek-v4-flash',
+  deepseekModel: cfg.deepseekModel || 'deepseek-flash',
   deepseekThinking: cfg.deepseekThinking ?? true,
   deepseekReasoningEffort: cfg.deepseekReasoningEffort || 'high',
   temperature: cfg.temperature ?? 0.2,
-  maxTokens: (cfg.provider || 'openrouter') === 'deepseek_api'
+  maxTokens: (cfg.provider || 'deepseek_api') === 'deepseek_api'
     ? Math.max(Number(cfg.maxTokens || 0), DEEPSEEK_OFFICIAL_DEFAULT_MAX_TOKENS)
     : (cfg.maxTokens ?? 4096),
 })
@@ -149,7 +147,7 @@ export default function AdminAIConfigPage() {
     setAiForm({
       ...defaultForm,
       openrouterModel: opts?.defaultOpenrouterModel || '',
-      deepseekModel: opts?.deepseekDefaultModel || 'deepseek-v4-flash',
+      deepseekModel: opts?.deepseekDefaultModel || 'deepseek-flash',
       deepseekThinking: opts?.deepseekDefaultThinking ?? true,
       deepseekReasoningEffort: 'high',
     })
@@ -286,7 +284,7 @@ export default function AdminAIConfigPage() {
               </select>
               <p className="text-xs text-slate-400 md:col-span-2">
                 DeepSeek Official uses `https://api.deepseek.com/chat/completions`, `max_tokens`, `thinking`, and `reasoning_effort` from the official API.
-                Legacy models `deepseek-chat` and `deepseek-reasoner` are still accepted for compatibility, but DeepSeek marks them deprecated on 2026-07-24.
+                Legacy model IDs are still accepted for compatibility. `deepseek-flash` is DeepSeek-V4.1-Flash.
               </p>
             </div>
           )}

@@ -360,12 +360,15 @@ Context:
 
 class LLMService:
     """
-    Uses OpenRouter (https://openrouter.ai) which provides FREE AI models.
-    Set OPENROUTER_API_KEY in .env — free signup, no credit card needed.
-    Free model: google/gemini-2.0-flash-exp:free
+    OpenAI-compatible LLM client with DeepSeek as the default provider.
+
+    Default (recommended): DeepSeek official API with DeepSeek-V4.1-Flash
+    (`deepseek-flash`). Configure DEEPSEEK_API_KEY in ai-service/.env.
+    OpenRouter and self-hosted DeepSeek endpoints remain available as
+    alternate providers via the admin AI configuration.
     """
     def __init__(self):
-        self.model = os.getenv("LLM_MODEL", "google/gemini-2.0-flash-exp:free")
+        self.model = os.getenv("LLM_MODEL", "deepseek-flash")
         self.max_tokens = int(os.getenv("MAX_TOKENS", 8192))
         self._client = None
 
@@ -1044,7 +1047,7 @@ class LLMService:
         operation: str = "llm_call",
     ) -> str:
         cfg = ai_config or {}
-        provider = cfg.get("provider") or "openrouter"
+        provider = cfg.get("provider") or "deepseek_api"
         resolved_temperature = float(cfg.get("temperature", temperature))
         configured_max_tokens = int(cfg.get("maxTokens", self.max_tokens))
         if operation == "generate_stories":
@@ -1135,7 +1138,7 @@ class LLMService:
             raise ValueError("DeepSeek local provider returned an empty or unsupported response shape")
 
         if provider == "deepseek_api":
-            deepseek_model = cfg.get("deepseekModel") or os.getenv("DEEPSEEK_MODEL", "deepseek-v4-flash")
+            deepseek_model = cfg.get("deepseekModel") or os.getenv("DEEPSEEK_MODEL", "deepseek-flash")
             deepseek_thinking = cfg.get("deepseekThinking")
             if deepseek_thinking is None:
                 deepseek_thinking = True
@@ -1146,7 +1149,10 @@ class LLMService:
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": resolved_temperature,
                 "max_tokens": resolved_max_tokens,
-                "extra_body": {"thinking": {"type": "enabled" if deepseek_thinking else "disabled"}},
+                "extra_body": {
+                    "thinking": {"type": "enabled" if deepseek_thinking else "disabled"},
+                    "reasoning_effort": deepseek_reasoning_effort,
+                },
             }
             if operation in ("generate_stories", "standup_summary"):
                 request_kwargs["response_format"] = {"type": "json_object"}
